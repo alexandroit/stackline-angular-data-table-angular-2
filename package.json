@@ -8,7 +8,7 @@
     "start": "npm run build && node stackblitz-server.js"
   },
   "dependencies": {
-    "@angular/common": "2.4.10",
+    "@angular/common": "20.3.27",
     "@angular/compiler": "2.4.10",
     "@angular/core": "2.4.10",
     "@angular/forms": "2.4.10",
