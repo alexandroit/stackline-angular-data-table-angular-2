@@ -5,8 +5,12 @@
   "description": "Clean Angular 2 StackBlitz playground for @stackline/angular-data-table-component.",
   "scripts": {
     "build": "tsc -p tsconfig.json",
-    "start": "npm run build && node stackblitz-server.js"
+    "start": "npm run build && node stackblitz-server.js",
+    "validate": "node tools/validate-playground.mjs",
+    "audit:legacy": "node tools/audit-legacy.mjs",
+    "check": "npm run validate && npm run build && npm run audit:legacy"
   },
+  "packageManager": "npm@10.9.8",
   "dependencies": {
     "@angular/common": "2.4.10",
     "@angular/compiler": "2.4.10",
