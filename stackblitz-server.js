@@ -29,7 +29,8 @@ function send(response, statusCode, body, contentType) {
 function sendFile(response, filePath) {
   fs.readFile(filePath, function (error, body) {
     if (error) {
-      send(response, 500, String(error));
+      console.error('[stackline] Failed to read static file:', error);
+      send(response, 500, 'Internal server error');
       return;
     }
 
@@ -38,13 +39,32 @@ function sendFile(response, filePath) {
 }
 
 function safeFilePath(requestPath) {
-  var decoded = decodeURIComponent(requestPath);
-  var normalized = path.normalize(decoded).replace(/^([\/\\])+/, '').replace(/^(\.\.[\/\\])+/, '');
-  var filePath = path.resolve(root, normalized);
+  var decoded;
+  var segments;
+  var safeSegments = [];
+  var filePath;
+  var relative;
 
-  if (filePath !== root && filePath.indexOf(root + path.sep) !== 0) {
-    return root;
+  try {
+    decoded = decodeURIComponent(requestPath);
+  } catch (error) {
+    return null;
   }
+
+  if (decoded.indexOf('\0') !== -1) return null;
+
+  segments = decoded.split(/[\/\\]+/);
+  for (var index = 0; index < segments.length; index += 1) {
+    var segment = segments[index];
+    if (!segment || segment === '.') continue;
+    if (segment === '..' || !/^[A-Za-z0-9._~!$&'()+,;=:@% -]+$/.test(segment)) return null;
+    safeSegments.push(segment);
+  }
+
+  filePath = path.resolve.apply(path, [root].concat(safeSegments));
+  relative = path.relative(root, filePath);
+
+  if (relative === '..' || relative.indexOf('..' + path.sep) === 0 || path.isAbsolute(relative)) return null;
 
   return filePath;
 }
@@ -61,6 +81,11 @@ function handle(request, response) {
 
   filePath = safeFilePath(pathname);
 
+  if (!filePath) {
+    send(response, 400, 'Bad request');
+    return;
+  }
+
   fs.stat(filePath, function (error, stat) {
     if (!error && stat.isFile()) {
       sendFile(response, filePath);
@@ -76,8 +101,17 @@ function handle(request, response) {
   });
 }
 
-http.createServer(handle).listen(port, host, function () {
-  console.log('Available on:');
-  console.log('  http://127.0.0.1:' + port);
-  console.log('Hit CTRL-C to stop the server');
-});
+function startServer() {
+  return http.createServer(handle).listen(port, host, function () {
+    console.log('Available on:');
+    console.log('  http://127.0.0.1:' + port);
+    console.log('Hit CTRL-C to stop the server');
+  });
+}
+
+if (require.main === module) startServer();
+
+module.exports = {
+  safeFilePath: safeFilePath,
+  startServer: startServer
+};

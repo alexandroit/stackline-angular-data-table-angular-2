@@ -7,8 +7,9 @@
     "build": "tsc -p tsconfig.json",
     "start": "npm run build && node stackblitz-server.js",
     "validate": "node tools/validate-playground.mjs",
+    "test:server": "node --test tools/static-server.test.js",
     "audit:legacy": "node tools/audit-legacy.mjs",
-    "check": "npm run validate && npm run build && npm run audit:legacy"
+    "check": "npm run validate && npm run test:server && npm run build && npm run audit:legacy"
   },
   "packageManager": "npm@10.9.8",
   "dependencies": {
